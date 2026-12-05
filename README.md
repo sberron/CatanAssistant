@@ -78,3 +78,47 @@ No machine learning; each step is a simple rule you can check.
 
 `q`, `r` are axial hex coordinates with the centre hex at (0, 0). A port's
 `hex` and `side` say which coastal edge it is on.
+
+## Milestone 2: spot scorer
+
+Scores all 54 settlement spots on a board JSON, overall and for four
+strategies, and explains the top ones in one line each.
+
+```bash
+python -m catan_scorer board.json --png spots.png
+python -m catan_scorer board.json --taken 8 45   # spots already settled
+```
+
+![Board 1 spots](demo/board1-spots.png)
+
+### How a spot is scored
+
+Every score is a plain sum of named parts, with all weights in
+[`catan_scorer/weights.yaml`](catan_scorer/weights.yaml) (starting guesses, to
+be tuned against Sam's own rankings before the simulator):
+
+- **Income:** pips of each touching hex x the strategy's weight for that
+  resource x how scarce the resource is on this board.
+- **Scarcity:** a resource with fewer total pips on the board is worth more per
+  pip: `(average / this resource's pips) ^ 0.5`.
+- **Diversity:** a bonus per distinct resource; a small penalty when two hexes
+  share a number.
+- **Port:** a flat bonus for 3:1; for 2:1, a bonus plus more per pip of that
+  resource on the spot.
+- **Expansion room:** pips of the best two spots two roads away.
+
+Strategies change the resource weights (and some bonuses):
+
+| Strategy | Leans on |
+|---|---|
+| Dev cards / army | ore, wheat, sheep |
+| Longest road | wood, brick, expansion room |
+| Cities to 10 | ore, wheat |
+| Ports / balanced | all resources equal, bigger port and diversity bonuses |
+
+The overall ranking uses equal resource weights. Each spot is labelled with the
+strategy whose resource weights lift it most. Spots are named by their hexes
+(for example `ore 8 / wheat 5 / wood 10`); `--taken` uses the spot ids the
+command prints.
+
+Not here yet: pairs of settlements and opponents' picks (milestone 3).
