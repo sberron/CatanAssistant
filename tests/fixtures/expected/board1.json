@@ -1,0 +1,10 @@
+{
+  "tiles": [
+    "wheat 5", "ore 8", "wheat 4",
+    "sheep 2", "wood 10", "sheep 3", "sheep 11",
+    "wood 6", "wood 9", "ore 11", "brick 6", "sheep 12",
+    "wheat 3", "wheat 4", "brick 5", "brick 9",
+    "desert", "wood 8", "ore 10"
+  ],
+  "ports": ["3:1", "3:1", "ore", "wheat", "3:1", "wood", "sheep", "3:1", "brick"]
+}

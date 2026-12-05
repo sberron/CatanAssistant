@@ -1,0 +1,223 @@
+{
+  "source": "tests/fixtures/screenshots/board2.png",
+  "hexes": [
+    {
+      "id": 0,
+      "q": 0,
+      "r": -2,
+      "resource": "wood",
+      "number": 6,
+      "confidence": 0.99
+    },
+    {
+      "id": 1,
+      "q": 1,
+      "r": -2,
+      "resource": "ore",
+      "number": 2,
+      "confidence": 1.0
+    },
+    {
+      "id": 2,
+      "q": 2,
+      "r": -2,
+      "resource": "brick",
+      "number": 5,
+      "confidence": 0.96
+    },
+    {
+      "id": 3,
+      "q": -1,
+      "r": -1,
+      "resource": "wood",
+      "number": 3,
+      "confidence": 0.99
+    },
+    {
+      "id": 4,
+      "q": 0,
+      "r": -1,
+      "resource": "sheep",
+      "number": 4,
+      "confidence": 0.96
+    },
+    {
+      "id": 5,
+      "q": 1,
+      "r": -1,
+      "resource": "wheat",
+      "number": 9,
+      "confidence": 0.98
+    },
+    {
+      "id": 6,
+      "q": 2,
+      "r": -1,
+      "resource": "brick",
+      "number": 10,
+      "confidence": 0.96
+    },
+    {
+      "id": 7,
+      "q": -2,
+      "r": 0,
+      "resource": "wheat",
+      "number": 8,
+      "confidence": 0.98
+    },
+    {
+      "id": 8,
+      "q": -1,
+      "r": 0,
+      "resource": "ore",
+      "number": 5,
+      "confidence": 1.0
+    },
+    {
+      "id": 9,
+      "q": 0,
+      "r": 0,
+      "resource": "sheep",
+      "number": 11,
+      "confidence": 0.96
+    },
+    {
+      "id": 10,
+      "q": 1,
+      "r": 0,
+      "resource": "ore",
+      "number": 3,
+      "confidence": 1.0
+    },
+    {
+      "id": 11,
+      "q": 2,
+      "r": 0,
+      "resource": "brick",
+      "number": 8,
+      "confidence": 0.97
+    },
+    {
+      "id": 12,
+      "q": -2,
+      "r": 1,
+      "resource": "sheep",
+      "number": 10,
+      "confidence": 0.96
+    },
+    {
+      "id": 13,
+      "q": -1,
+      "r": 1,
+      "resource": "wood",
+      "number": 6,
+      "confidence": 0.99
+    },
+    {
+      "id": 14,
+      "q": 0,
+      "r": 1,
+      "resource": "desert",
+      "number": null,
+      "confidence": 0.87
+    },
+    {
+      "id": 15,
+      "q": 1,
+      "r": 1,
+      "resource": "sheep",
+      "number": 4,
+      "confidence": 0.96
+    },
+    {
+      "id": 16,
+      "q": -2,
+      "r": 2,
+      "resource": "wheat",
+      "number": 9,
+      "confidence": 0.97
+    },
+    {
+      "id": 17,
+      "q": -1,
+      "r": 2,
+      "resource": "wheat",
+      "number": 12,
+      "confidence": 0.97
+    },
+    {
+      "id": 18,
+      "q": 0,
+      "r": 2,
+      "resource": "wood",
+      "number": 11,
+      "confidence": 0.99
+    }
+  ],
+  "ports": [
+    {
+      "id": 0,
+      "hex": 0,
+      "side": "NW",
+      "type": "3:1",
+      "confidence": 0.98
+    },
+    {
+      "id": 1,
+      "hex": 1,
+      "side": "NE",
+      "type": "sheep",
+      "confidence": 0.86
+    },
+    {
+      "id": 2,
+      "hex": 6,
+      "side": "NE",
+      "type": "brick",
+      "confidence": 1.0
+    },
+    {
+      "id": 3,
+      "hex": 11,
+      "side": "E",
+      "type": "3:1",
+      "confidence": 0.98
+    },
+    {
+      "id": 4,
+      "hex": 15,
+      "side": "SE",
+      "type": "wheat",
+      "confidence": 0.88
+    },
+    {
+      "id": 5,
+      "hex": 17,
+      "side": "SE",
+      "type": "3:1",
+      "confidence": 0.98
+    },
+    {
+      "id": 6,
+      "hex": 16,
+      "side": "SW",
+      "type": "ore",
+      "confidence": 1.0
+    },
+    {
+      "id": 7,
+      "hex": 12,
+      "side": "W",
+      "type": "3:1",
+      "confidence": 0.98
+    },
+    {
+      "id": 8,
+      "hex": 3,
+      "side": "W",
+      "type": "wood",
+      "confidence": 1.0
+    }
+  ],
+  "notes": []
+}
