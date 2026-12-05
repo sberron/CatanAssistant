@@ -29,7 +29,7 @@ def _font(size: int):
         return ImageFont.load_default()
 
 
-def render(board: Board, size: int = 700, flag_below: float = 0.6) -> Image.Image:
+def render(board: Board, size: int = 700, flag_below: float = 0.6, show_ids: bool = False) -> Image.Image:
     d = size / 7.2  # hex spacing in px
     rad = d / math.sqrt(3)  # hex corner radius
     cx, cy = size / 2, size / 2 + d * 0.15
@@ -61,7 +61,8 @@ def render(board: Board, size: int = 700, flag_below: float = 0.6) -> Image.Imag
         low = h.confidence < flag_below
         dr.polygon(pts, fill=FILL.get(h.resource, (0, 0, 0)), outline=LOW if low else (250, 240, 210), width=5 if low else 3)
         dr.text((x, y - rad * 0.62), h.resource, font=f_id, fill=(30, 30, 30), anchor="mm")
-        dr.text((x - rad * 0.55, y + rad * 0.45), str(h.id), font=f_id, fill=(60, 60, 60), anchor="mm")
+        if show_ids:
+            dr.text((x - rad * 0.55, y + rad * 0.45), str(h.id), font=f_id, fill=(60, 60, 60), anchor="mm")
         if h.number is not None:
             tr = d * 0.22
             dr.ellipse([x - tr, y - tr, x + tr, y + tr], fill=(245, 240, 225))
@@ -76,11 +77,11 @@ def render(board: Board, size: int = 700, flag_below: float = 0.6) -> Image.Imag
     return img
 
 
-def side_by_side(screenshot: Image.Image, board: Board, height: int = 700) -> Image.Image:
+def side_by_side(screenshot: Image.Image, board: Board, height: int = 700, show_ids: bool = False) -> Image.Image:
     """Screenshot on the left, the parsed board on the right."""
     shot = screenshot.convert("RGB")
     shot = shot.resize((int(shot.width * height / shot.height), height))
-    drawn = render(board, size=height)
+    drawn = render(board, size=height, show_ids=show_ids)
     out = Image.new("RGB", (shot.width + drawn.width + 20, height), (255, 255, 255))
     out.paste(shot, (0, 0))
     out.paste(drawn, (shot.width + 20, 0))

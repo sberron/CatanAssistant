@@ -38,12 +38,12 @@ def summary(board: Board) -> str:
     return out
 
 
-def _write_png(board: Board, png: str, screenshot: str | None = None) -> None:
+def _write_png(board: Board, png: str, screenshot: str | None = None, ids: bool = False) -> None:
     from PIL import Image
 
     from .render import render, side_by_side
 
-    img = side_by_side(Image.open(screenshot), board) if screenshot else render(board)
+    img = side_by_side(Image.open(screenshot), board, show_ids=ids) if screenshot else render(board, show_ids=ids)
     img.save(png)
     print(f"wrote {png}")
 
@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("screenshot")
     r.add_argument("-o", "--out", help="write board JSON here (default: print it)")
     r.add_argument("--png", help="also draw the parsed board next to the screenshot")
+    r.add_argument("--ids", action="store_true", help="label hexes with their ids (0-18) in the picture")
     r.add_argument("--fix", action="append", default=[], help='correction to apply, e.g. "hex 7 ore 9"')
 
     f = sub.add_parser("fix", help="correct a misread in a board JSON file")
@@ -65,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("show", help="print (and optionally draw) a board JSON file")
     s.add_argument("board")
     s.add_argument("--png")
+    s.add_argument("--ids", action="store_true", help="label hexes with their ids (0-18) in the picture")
 
     a = ap.parse_args(argv)
     try:
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(board.to_json())
             if a.png:
-                _write_png(board, a.png, a.screenshot)
+                _write_png(board, a.png, a.screenshot, a.ids)
         elif a.cmd == "fix":
             board = Board.load(a.board)
             for fx in a.fixes:
@@ -91,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             board = Board.load(a.board)
             print(summary(board))
             if a.png:
-                _write_png(board, a.png)
+                _write_png(board, a.png, ids=a.ids)
     except (ReadError, ValueError, FileNotFoundError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

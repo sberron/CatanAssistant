@@ -29,7 +29,7 @@ python -m catan_reader read shot.png -o board.json --fix "hex 7 ore 9"
 ```
 
 Hexes are numbered 0 to 18 in reading order, and ports 0 to 8 clockwise from
-the top-left (the numbers are on the `--png` picture):
+the top-left (add `--ids` to label hexes on the `--png` picture):
 
 ```
 row 0:        0   1   2
