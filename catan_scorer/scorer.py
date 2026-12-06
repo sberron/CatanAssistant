@@ -190,3 +190,25 @@ def explain(spot: Spot, bs: BoardScores, strategy: str | None = None) -> str:
         bits.append("touches the desert")
     head = f"{spot.pips} pips, best for {label}"
     return head + (": " + ", ".join(bits) if bits else "")
+
+
+def score_pair(bs: BoardScores, a: int, b: int) -> float:
+    """Overall score of two settlements together: the sum of both spots, plus
+    the pair adjustments in weights.yaml (a penalty when neither has wheat)."""
+    sa, sb = bs.spots[a], bs.spots[b]
+    total = sa.score + sb.score
+    if "wheat" not in sa.res_pips and "wheat" not in sb.res_pips:
+        total += bs.weights.get("pairs", {}).get("no_wheat", 0.0)
+    return total
+
+
+def top_pairs(bs: BoardScores, n: int = 5, graph: Graph = GRAPH) -> list[tuple[float, int, int]]:
+    """Best legal pairs (not neighbours, both legal), ignoring opponents."""
+    legal = [s.vertex for s in bs.spots if s.legal and s.pips]
+    out = [
+        (score_pair(bs, a, b), a, b)
+        for i, a in enumerate(legal)
+        for b in legal[i + 1 :]
+        if b not in graph.neighbours[a]
+    ]
+    return sorted(out, reverse=True)[:n]

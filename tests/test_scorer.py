@@ -112,3 +112,21 @@ def test_cli(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "1. [spot" in out and "Cities to 10" in out
     assert (tmp_path / "h.png").exists()
+
+
+def test_no_wheat_pair_penalty():
+    from catan_scorer.scorer import score_pair, top_pairs
+
+    bs = score_board(board(1))
+    penalty = bs.weights["pairs"]["no_wheat"]
+    assert penalty < 0
+    no_wheat = [s.vertex for s in bs.spots if s.pips and "wheat" not in s.res_pips]
+    a, b = no_wheat[0], next(v for v in no_wheat[1:] if v not in GRAPH.neighbours[no_wheat[0]])
+    assert score_pair(bs, a, b) == pytest.approx(bs.spots[a].score + bs.spots[b].score + penalty)
+    pairs = top_pairs(bs, 5)
+    assert all(b not in GRAPH.neighbours[a] for _, a, b in pairs)
+
+
+def test_wheat_leans_higher_overall():
+    w = load_weights()["overall"]["resources"]
+    assert w["wheat"] > w["ore"] == w["wood"]

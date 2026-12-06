@@ -99,6 +99,8 @@ be tuned against Sam's own rankings before the simulator):
 
 - **Income:** pips of each touching hex x the strategy's weight for that
   resource x how scarce the resource is on this board.
+- **Wheat** leans a little higher (1.15x) in the overall ranking, and an opening pair
+  with no wheat at all takes a penalty (`score_pair`, `top_pairs`).
 - **Scarcity:** a resource with fewer total pips on the board is worth more per
   pip: `(average / this resource's pips) ^ 0.5`.
 - **Diversity:** a bonus per distinct resource; a small penalty when two hexes

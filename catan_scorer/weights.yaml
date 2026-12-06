@@ -47,7 +47,9 @@ strategies:
 
 # Resource weights are rescaled to average 1, so strategies compare fairly.
 
-# The overall ranking: every resource equal, base weights for the rest.
+# The overall ranking: base weights for the rest. Wheat leans a little higher
+# (Sam, 2026-12-06: without wheat it's tough). Scarcity still applies on top,
+# so on a wheat-rich board ore or brick can still outrank it.
 # Each spot is also labelled with the strategy it suits best: the one whose
 # resource weights raise its income most over the neutral weights. If none
 # raises it by at least label_min_lift (or the spot sits on a 2:1 port it
@@ -55,4 +57,11 @@ strategies:
 label_min_lift: 1.08
 overall:
   label: Overall
-  resources: {wood: 1.0, brick: 1.0, sheep: 1.0, wheat: 1.0, ore: 1.0}
+  resources: {wood: 1.0, brick: 1.0, sheep: 1.0, wheat: 1.15, ore: 1.0}
+
+# Opening pairs (your two starting settlements together).
+# Used by catan_scorer.scorer.score_pair / top_pairs. Pair picks against
+# opponents come in milestone 3; until then pairs are not in the CLI output.
+pairs:
+  # added once when neither settlement touches a wheat hex (Sam, 2026-12-06)
+  no_wheat: -3.0
