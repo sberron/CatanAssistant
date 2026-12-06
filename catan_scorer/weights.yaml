@@ -11,10 +11,10 @@
 #              (where your next settlement goes)
 #
 # Scarcity: a resource's pip value is (board average pips per resource
-#   / this resource's pips on the board) ^ scarcity_power. So with power 0.5,
-#   a resource with half the average pips is worth 1.41x per pip.
+#   / this resource's pips on the board) ^ scarcity_power. So
+#   a resource with half the average pips is worth 1.23x per pip (power 0.3).
 
-scarcity_power: 0.5
+scarcity_power: 0.3  # was 0.5; Sam chose 0.3 on 2026-12-06 (board 1: 8-5-4 over 8-4-3)
 
 # Shared by every strategy unless the strategy overrides it.
 base:
