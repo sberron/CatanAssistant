@@ -79,6 +79,12 @@ class BoardScores:
     def top(self, n: int = 5, strategy: str | None = None) -> list[Spot]:
         return self.ranked(strategy)[:n]
 
+    def top_ports(self, n: int = 3) -> list[tuple[int, Spot]]:
+        """Best spots that sit on a port, with their overall rank. Port spots touch
+        only 1 or 2 hexes, so they rarely reach the overall top 5."""
+        r = self.ranked()
+        return [(i + 1, s) for i, s in enumerate(r) if s.port][:n]
+
 
 def blocked_by(taken: list[int], graph: Graph = GRAPH) -> set[int]:
     """Spots ruled out by the distance rule: the taken spots and their neighbours."""
@@ -176,7 +182,7 @@ def explain(spot: Spot, bs: BoardScores, strategy: str | None = None) -> str:
         bits.append("3:1 port")
     elif spot.port:
         own = spot.res_pips.get(spot.port, 0)
-        bits.append(f"2:1 {spot.port} port" + (f" fed by {own} pips" if own else " (no matching income)"))
+        bits.append(f"2:1 {spot.port} port" + (f" fed by {own} {spot.port} pips here" if own else f" (no {spot.port} here to feed it)"))
     if spot.distinct >= 3:
         bits.append("3 resources")
     if spot.repeats:

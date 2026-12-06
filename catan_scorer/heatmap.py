@@ -60,7 +60,7 @@ def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int
 
     # ranked list panel
     panel_w = 640
-    out = Image.new("RGB", (size + panel_w, size), "white")
+    out = Image.new("RGB", (size + panel_w, size + 400), "white")
     out.paste(img, (0, 0))
     dr = ImageDraw.Draw(out)
     f_h, f_b, f_s = _font(22), _font(16), _font(14)
@@ -77,7 +77,17 @@ def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int
             dr.text((x0 + 22, y), line, font=f_s, fill=MUTED)
             y += 18
         y += 6
-    y += 8
+    y += 4
+    dr.text((x0, y), "Best port spots (overall rank)", font=f_b, fill=INK)
+    y += 24
+    for rank, s in bs.top_ports(3):
+        dr.text((x0 + 22, y), f"#{rank} {s.name}  ({s.score:.1f})", font=f_s, fill=INK)
+        y += 17
+        for line in _wrap(s.reason, 76):
+            dr.text((x0 + 40, y), line, font=f_s, fill=MUTED)
+            y += 17
+        y += 3
+    y += 10
     dr.text((x0, y), "Best 3 per strategy", font=f_b, fill=INK)
     y += 24
     for k, cfg in bs.weights["strategies"].items():
@@ -92,7 +102,7 @@ def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int
     for line in _wrap("Board supply (scarcest first): " + sc, 80):
         dr.text((x0, y), line, font=f_s, fill=MUTED)
         y += 18
-    return out
+    return out.crop((0, 0, out.width, max(size, y + 16)))
 
 
 def _wrap(text: str, width: int) -> list[str]:

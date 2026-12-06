@@ -130,3 +130,10 @@ def test_no_wheat_pair_penalty():
 def test_wheat_leans_higher_overall():
     w = load_weights()["overall"]["resources"]
     assert w["wheat"] > w["ore"] == w["wood"]
+
+
+def test_top_ports_listed():
+    bs = score_board(board(1))
+    tp = bs.top_ports(3)
+    assert len(tp) == 3 and all(s.port and "port" in s.reason for _, s in tp)
+    assert [r for r, _ in tp] == sorted(r for r, _ in tp)

@@ -26,6 +26,10 @@ def main(argv=None) -> int:
     for i, s in enumerate(bs.top(a.top), 1):
         print(f"{i}. [spot {s.vertex}] {s.name}  score {s.score:.1f}")
         print(f"   {s.reason}")
+    print("\nBest port spots:")
+    for rank, s in bs.top_ports(3):
+        print(f"  #{rank} [spot {s.vertex}] {s.name}  score {s.score:.1f}")
+        print(f"     {s.reason}")
     print("\nBest per strategy:")
     for k, cfg in bs.weights["strategies"].items():
         names = "; ".join(f"{s.name} ({s.strategy[k]:.1f})" for s in bs.top(3, k))
