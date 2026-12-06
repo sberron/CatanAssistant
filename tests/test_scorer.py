@@ -137,3 +137,16 @@ def test_top_ports_listed():
     tp = bs.top_ports(3)
     assert len(tp) == 3 and all(s.port and "port" in s.reason for _, s in tp)
     assert [r for r, _ in tp] == sorted(r for r, _ in tp)
+
+
+def test_room_skips_spots_likely_taken():
+    w = load_weights()
+    open_board = dict(w, room_assume_taken=0)
+    bs_open = score_board(board(1), open_board)
+    bs = score_board(board(1), w)
+    top7 = {s.vertex for s in bs_open.top(3)}
+    for s in bs.spots:
+        assert sum(p for _, p in s.room_spots) <= sum(p for _, p in bs_open.spots[s.vertex].room_spots)
+    # the very best spots are almost never counted as someone's expansion
+    counted = {u for s in bs.spots if s.vertex not in top7 for u, _ in s.room_spots}
+    assert not (top7 & counted)

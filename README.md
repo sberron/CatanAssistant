@@ -107,7 +107,9 @@ be tuned against Sam's own rankings before the simulator):
   share a number.
 - **Port:** a flat bonus for 3:1; for 2:1, a bonus plus more per pip of that
   resource on the spot.
-- **Expansion room:** pips of the best two spots two roads away.
+- **Expansion room:** pips of the best two spots two roads away that are likely
+  still open: the scorer assumes the other 7 opening settlements take the best
+  spots left (a stand-in until the opponent model).
 
 Strategies change the resource weights (and some bonuses):
 

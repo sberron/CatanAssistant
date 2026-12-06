@@ -118,10 +118,6 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
                 res_pips[r] += _pips(n)
         nums = Counter(n for _, _, n in tiles if n)
         repeats = sum(c for c in nums.values() if c > 1)
-        # room: best spots exactly 2 roads away that would still be legal
-        near = graph.within(v, ROOM_ROADS)
-        cand = [u for u, d in near.items() if d == ROOM_ROADS and u not in blocked]
-        room = sorted(((u, pips_at[u]) for u in cand), key=lambda t: -t[1])[:ROOM_BEST]
         pid = graph.port_of.get(v)
         spot = Spot(
             vertex=v,
@@ -131,7 +127,7 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
             distinct=len(res_pips),
             repeats=repeats,
             port=ports.get(pid) if pid is not None else None,
-            room_spots=room,
+            room_spots=[],
             legal=v not in blocked,
         )
         for name, s in [("overall", w["overall"]), *w["strategies"].items()]:
@@ -140,7 +136,7 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
                 "diversity": s["diversity"] * max(spot.distinct - 1, 0),
                 "repeat": s["repeat_number"] * repeats,
                 "port": 0.0,
-                "room": s["room"] * sum(p for _, p in room),
+                "room": 0.0,  # filled in below, once the likely draft is known
             }
             if spot.port == "3:1":
                 parts["port"] = s["port_3to1"]
@@ -149,8 +145,32 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
             spot.parts[name] = parts
             spot.strategy[name] = sum(parts.values())
 
-        spot.score = spot.strategy.pop("overall")
         spots.append(spot)
+
+    # Expansion room: the best spots 2 roads away that are realistically still
+    # open. Assume this spot is yours and the other players each take the best
+    # spot left (by score before room) for the rest of the opening draft.
+    pre = [s.strategy["overall"] for s in spots]
+    order = sorted(range(len(spots)), key=lambda v: -pre[v])
+    others = w.get("room_assume_taken", 0)
+    for spot in spots:
+        v = spot.vertex
+        gone = set(blocked) | {v, *graph.neighbours[v]}
+        picks = 0
+        for u in order:
+            if picks >= others:
+                break
+            if u not in gone:
+                gone |= {u, *graph.neighbours[u]}
+                picks += 1
+        near = graph.within(v, ROOM_ROADS)
+        cand = [u for u, d in near.items() if d == ROOM_ROADS and u not in gone]
+        spot.room_spots = sorted(((u, pips_at[u]) for u in cand), key=lambda t: -t[1])[:ROOM_BEST]
+        room_pips = sum(p for _, p in spot.room_spots)
+        for name, st in [("overall", w["overall"]), *w["strategies"].items()]:
+            spot.parts[name]["room"] = st["room"] * room_pips
+            spot.strategy[name] = sum(spot.parts[name].values())
+        spot.score = spot.strategy.pop("overall")
 
     # Label: the strategy whose resource weights lift this spot's income most
     # over the neutral weights. No clear lift, or a fed 2:1 port, means
@@ -189,9 +209,9 @@ def explain(spot: Spot, bs: BoardScores, strategy: str | None = None) -> str:
         bits.append("repeats a number")
     room = sum(p for _, p in spot.room_spots)
     if room > bs.room_cut[1]:
-        bits.append(f"strong expansion ({'/'.join(str(p) for _, p in spot.room_spots)} pip spots 2 roads out)")
+        bits.append(f"strong expansion ({'/'.join(str(p) for _, p in spot.room_spots)} pip spots likely still open 2 roads out)")
     elif room < bs.room_cut[0]:
-        bits.append("little room to expand")
+        bits.append("little room to expand once the draft is done")
     if any(r == "desert" for _, r, _ in spot.hexes):
         bits.append("touches the desert")
     head = f"{spot.pips} pips, best for {label}"
