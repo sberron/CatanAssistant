@@ -1,0 +1,116 @@
+"""Picture of a scored board: spot heatmap on the left, ranked list on the right."""
+
+from __future__ import annotations
+
+import math
+
+from PIL import Image, ImageDraw
+
+from catan_reader.render import _font, render
+
+from .geometry import GRAPH
+from .scorer import BoardScores
+
+# one-hue sequential ramp (light = weak spot, dark = strong spot)
+RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+INK, MUTED = (25, 25, 25), (95, 95, 95)
+
+
+def _rgb(h: str) -> tuple[int, int, int]:
+    return tuple(int(h[i : i + 2], 16) for i in (1, 3, 5))
+
+
+def _ramp(t: float) -> tuple[int, int, int]:
+    t = min(max(t, 0.0), 1.0) * (len(RAMP) - 1)
+    i = min(int(t), len(RAMP) - 2)
+    a, b = _rgb(RAMP[i]), _rgb(RAMP[i + 1])
+    f = t - i
+    return tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3))
+
+
+def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int = 5) -> Image.Image:
+    base = render(board, size=size)
+    img = Image.blend(base, Image.new("RGB", base.size, (255, 255, 255)), 0.45)
+    dr = ImageDraw.Draw(img)
+    d = size / 7.2
+    cx, cy = size / 2, size / 2 + d * 0.15
+
+    legal = [s for s in bs.spots if s.legal and s.pips > 0]
+    lo, hi = min(s.score for s in legal), max(s.score for s in legal)
+    top = bs.top(top_n)
+    rank = {s.vertex: i + 1 for i, s in enumerate(top)}
+    f_rank = _font(int(d * 0.2))
+    for s in sorted(legal, key=lambda s: s.score):
+        x, y = GRAPH.pos[s.vertex]
+        px, py = cx + d * x, cy + d * y
+        t = (s.score - lo) / (hi - lo or 1)
+        r = d * (0.09 + 0.07 * t) if s.vertex not in rank else d * 0.17
+        dr.ellipse([px - r - 2, py - r - 2, px + r + 2, py + r + 2], fill="white")
+        dr.ellipse([px - r, py - r, px + r, py + r], fill=_ramp(t))
+        if s.vertex in rank:
+            dr.text((px, py), str(rank[s.vertex]), font=f_rank, fill="white", anchor="mm")
+
+    # colour key
+    kx, ky, kw = 20, size - 34, 180
+    for i in range(kw):
+        dr.line([(kx + i, ky), (kx + i, ky + 10)], fill=_ramp(i / (kw - 1)))
+    f_key = _font(13)
+    dr.text((kx, ky + 14), f"weaker ({lo:.0f})", font=f_key, fill=INK)
+    dr.text((kx + kw, ky + 14), f"stronger ({hi:.0f})", font=f_key, fill=INK, anchor="ra")
+
+    # ranked list panel
+    panel_w = 640
+    out = Image.new("RGB", (size + panel_w, size + 400), "white")
+    out.paste(img, (0, 0))
+    dr = ImageDraw.Draw(out)
+    f_h, f_b, f_s = _font(22), _font(16), _font(14)
+    x0, y = size + 20, 18
+    if title:
+        dr.text((x0, y), title, font=f_h, fill=INK)
+        y += 34
+    dr.text((x0, y), "Top spots (numbers on the map)", font=f_b, fill=INK)
+    y += 26
+    for i, s in enumerate(top, 1):
+        dr.text((x0, y), f"{i}. {s.name}   score {s.score:.1f}", font=f_b, fill=INK)
+        y += 21
+        for line in _wrap(s.reason, 78):
+            dr.text((x0 + 22, y), line, font=f_s, fill=MUTED)
+            y += 18
+        y += 6
+    y += 4
+    dr.text((x0, y), "Best port spots (overall rank)", font=f_b, fill=INK)
+    y += 24
+    for rank, s in bs.top_ports(3):
+        dr.text((x0 + 22, y), f"#{rank} {s.name}  ({s.score:.1f})", font=f_s, fill=INK)
+        y += 17
+        for line in _wrap(s.reason, 76):
+            dr.text((x0 + 40, y), line, font=f_s, fill=MUTED)
+            y += 17
+        y += 3
+    y += 10
+    dr.text((x0, y), "Best 3 per strategy", font=f_b, fill=INK)
+    y += 24
+    for k, cfg in bs.weights["strategies"].items():
+        dr.text((x0, y), cfg["label"], font=f_s, fill=INK)
+        y += 18
+        for s in bs.top(3, k):
+            dr.text((x0 + 22, y), f"{s.name}  ({s.strategy[k]:.1f})", font=f_s, fill=MUTED)
+            y += 17
+        y += 6
+    y += 4
+    sc = ", ".join(f"{r} {bs.res_totals[r]} pips" for r in sorted(bs.res_totals, key=bs.res_totals.get))
+    for line in _wrap("Board supply (scarcest first): " + sc, 80):
+        dr.text((x0, y), line, font=f_s, fill=MUTED)
+        y += 18
+    return out.crop((0, 0, out.width, max(size, y + 16)))
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    lines, cur = [], ""
+    for word in text.split():
+        if len(cur) + len(word) + 1 > width and cur:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = f"{cur} {word}".strip()
+    return lines + ([cur] if cur else [])
