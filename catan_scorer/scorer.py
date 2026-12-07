@@ -152,7 +152,8 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
     # spot left (by score before room) for the rest of the opening draft.
     pre = [s.strategy["overall"] for s in spots]
     order = sorted(range(len(spots)), key=lambda v: -pre[v])
-    others = w.get("room_assume_taken", 0)
+    # settlements already on the board count toward the opening's 8
+    others = max(0, w.get("room_assume_taken", 0) - len(taken))
     for spot in spots:
         v = spot.vertex
         gone = set(blocked) | {v, *graph.neighbours[v]}

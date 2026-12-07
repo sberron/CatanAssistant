@@ -28,7 +28,7 @@ def _ramp(t: float) -> tuple[int, int, int]:
     return tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3))
 
 
-def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int = 5) -> Image.Image:
+def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int = 5, taken=()) -> Image.Image:
     base = render(board, size=size)
     img = Image.blend(base, Image.new("RGB", base.size, (255, 255, 255)), 0.45)
     dr = ImageDraw.Draw(img)
@@ -49,6 +49,13 @@ def heatmap(bs: BoardScores, board, size: int = 760, title: str = "", top_n: int
         dr.ellipse([px - r, py - r, px + r, py + r], fill=_ramp(t))
         if s.vertex in rank:
             dr.text((px, py), str(rank[s.vertex]), font=f_rank, fill="white", anchor="mm")
+
+    # settlements already placed
+    for v in taken:
+        x, y = GRAPH.pos[v]
+        px, py = cx + d * x, cy + d * y
+        r = d * 0.14
+        dr.rectangle([px - r, py - r, px + r, py + r], fill=(40, 40, 40), outline="white", width=2)
 
     # colour key
     kx, ky, kw = 20, size - 34, 180

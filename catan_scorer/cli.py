@@ -37,7 +37,7 @@ def main(argv=None) -> int:
     if a.png:
         from .heatmap import heatmap
 
-        heatmap(bs, board, title=a.title or a.board, top_n=a.top).save(a.png)
+        heatmap(bs, board, title=a.title or a.board, top_n=a.top, taken=a.taken).save(a.png)
         print(f"\nwrote {a.png}")
     return 0
 

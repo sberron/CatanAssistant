@@ -16,7 +16,8 @@
 
 # Expansion room assumes this spot is yours and the other players take this
 # many of the best remaining spots first (3 opponents x 2 settlements + your
-# own second settlement = 7), each blocking its neighbours. A stand-in until
+# own second settlement = 7), each blocking its neighbours. Settlements
+# already on the board (--taken) count toward these 7. A stand-in until
 # the opponent model (milestone 3). Sam asked for realistic room, 2026-12-06.
 room_assume_taken: 7
 
