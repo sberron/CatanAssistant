@@ -1,0 +1,74 @@
+# Spot scorer weights. STARTING GUESSES: Sam approves any change.
+#
+# A spot's score for a strategy is the sum of these parts:
+#   income     sum over touching hexes of  pips x resource weight x scarcity
+#   diversity  per distinct resource beyond the first
+#   repeat     per hex that shares its number with another hex on the spot
+#              (same roll twice = feast or famine)
+#   port       3:1 port flat bonus; 2:1 port flat bonus + per pip of that
+#              resource on the spot itself
+#   room       per pip of the best 2 spots that are 2 roads away and likely
+#              still open after the opening draft (where your next settlement goes)
+#
+# Scarcity: a resource's pip value is (board average pips per resource
+#   / this resource's pips on the board) ^ scarcity_power. So
+#   a resource with half the average pips is worth 1.23x per pip (power 0.3).
+
+# Expansion room assumes this spot is yours and the other players take this
+# many of the best remaining spots first (3 opponents x 2 settlements + your
+# own second settlement = 7), each blocking its neighbours. Settlements
+# already on the board (--taken) count toward these 7. A stand-in until
+# the opponent model (milestone 3). Sam asked for realistic room, 2026-12-06.
+room_assume_taken: 7
+
+scarcity_power: 0.3  # was 0.5; Sam chose 0.3 on 2026-12-06 (board 1: 8-5-4 over 8-4-3)
+
+# Shared by every strategy unless the strategy overrides it.
+base:
+  diversity: 1.0
+  repeat_number: -0.5
+  port_3to1: 0.8
+  port_2to1: 0.3
+  port_2to1_per_pip: 0.3
+  room: 0.15
+
+strategies:
+  dev_cards:
+    label: Dev cards / army
+    resources: {ore: 1.3, wheat: 1.2, sheep: 1.2, wood: 0.6, brick: 0.6}
+  longest_road:
+    label: Longest road
+    resources: {wood: 1.4, brick: 1.4, wheat: 0.9, sheep: 0.6, ore: 0.5}
+    room: 0.35
+  cities:
+    label: Cities to 10
+    resources: {ore: 1.5, wheat: 1.4, sheep: 0.6, wood: 0.6, brick: 0.6}
+    room: 0.1
+  port_balanced:
+    label: Ports / balanced
+    resources: {wood: 1.0, brick: 1.0, sheep: 1.0, wheat: 1.0, ore: 1.0}
+    diversity: 2.0
+    port_3to1: 1.5
+    port_2to1: 0.5
+    port_2to1_per_pip: 0.6
+
+# Resource weights are rescaled to average 1, so strategies compare fairly.
+
+# The overall ranking: base weights for the rest. Wheat leans a little higher
+# (Sam, 2026-12-06: without wheat it's tough). Scarcity still applies on top,
+# so on a wheat-rich board ore or brick can still outrank it.
+# Each spot is also labelled with the strategy it suits best: the one whose
+# resource weights raise its income most over the neutral weights. If none
+# raises it by at least label_min_lift (or the spot sits on a 2:1 port it
+# feeds with 4+ pips), the label is Ports / balanced.
+label_min_lift: 1.08
+overall:
+  label: Overall
+  resources: {wood: 1.0, brick: 1.0, sheep: 1.0, wheat: 1.15, ore: 1.0}
+
+# Opening pairs (your two starting settlements together).
+# Used by catan_scorer.scorer.score_pair / top_pairs. Pair picks against
+# opponents come in milestone 3; until then pairs are not in the CLI output.
+pairs:
+  # added once when neither settlement touches a wheat hex (Sam, 2026-12-06)
+  no_wheat: -3.0
