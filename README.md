@@ -126,3 +126,43 @@ strategy whose resource weights lift it most. Spots are named by their hexes
 command prints.
 
 Not here yet: pairs of settlements and opponents' picks (milestone 3).
+
+## Milestone 3: opponent / draft model
+
+Tell it your seat and the settlements already down (in the order they were
+placed); it predicts what the other three seats take and ranks your next pick.
+
+```bash
+# you are seat 4; seats 1-3 have placed
+python -m catan_scorer board.json --seat 4 --placed wheat8+wood4+ore3 wheat8+sheep5+wheat10 ore8+wheat4+brick10 --png draft.png
+# before the draft starts
+python -m catan_scorer board.json --seat 2
+```
+
+A settlement is a spot id or the tiles it touches (`brick5+ore9+brick10`;
+add a tile if two spots match). A board JSON can also be hand-written in the
+compact form (`{"tiles": [...], "ports": [...]}`, see `demo/live-2026-12-07.json`).
+
+Output: your top 3 placements (both settlements when your picks are back to
+back, else your next pick and its likely partner), each with pips,
+resources, strategy and a one-line reason; then a read of each other seat:
+the picker it plays like, the spots it likely takes, and what it will be
+heavy in. The picture marks placed settlements, your top 3 and each rival's
+likeliest spots.
+
+How it works (`catan_scorer/draft.py`; knobs under `draft:` in `weights.yaml`):
+
+1. **Pickers.** Each opponent is a mix of simple pickers: most pips, a
+   "typical online player" (pips plus a soft spot for 6/8 and wheat), and one
+   per strategy. A picker leans hard toward its best spots but not always.
+2. **Reading seats.** A seat's placed settlements shift its mix toward the
+   pickers that would have chosen them.
+3. **Rollouts.** The rest of the draft is played a few hundred times. That
+   gives each spot's chance of still being open at your turn and when the
+   draft ends. Expansion room now counts the pips 2 roads out times that
+   chance (it replaces M2's "7 greedy picks" guess).
+4. **Your pick.** Each strong candidate is taken in every rollout, the
+   rivals pick, and you take the best partner left; the average pair score
+   ranks the candidates.
+
+Runs in about a second.

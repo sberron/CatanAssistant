@@ -122,7 +122,9 @@ class Board:
 
     @classmethod
     def load(cls, path: str | Path) -> "Board":
-        return cls.from_dict(json.loads(Path(path).read_text()))
+        """Load a board JSON, full or compact (hand-written) form."""
+        d = json.loads(Path(path).read_text())
+        return cls.from_compact(d, source=str(path)) if "tiles" in d else cls.from_dict(d)
 
     def save(self, path: str | Path) -> None:
         Path(path).write_text(self.to_json() + "\n")

@@ -72,3 +72,24 @@ overall:
 pairs:
   # added once when neither settlement touches a wheat hex (Sam, 2026-12-06)
   no_wheat: -3.0
+
+# Opponent / draft model (milestone 3, catan_scorer.draft). Even mix and the
+# typical-player lean approved by Sam 2026-12-07; Sam approves any change.
+# Expansion room now uses this model: each spot 2 roads out counts its pips
+# times its chance to still be open when the draft ends. (room_assume_taken
+# above is only the fallback when the draft model isn't run.)
+draft:
+  # Each opponent is a mix of these pickers. The plan's default is an even
+  # mix; a seat's mix shifts once it places a settlement.
+  #   greedy        most pips
+  #   typical       "typical online player": pips plus a soft spot for 6/8 and wheat
+  #   <strategy>    that strategy's spot score (room left out)
+  mix: {greedy: 1, typical: 1, dev_cards: 1, longest_road: 1, cities: 1, port_balanced: 1}
+  typical:
+    red_number: 1.5   # per 6 or 8 on the spot, in pips
+    wheat: 1.5        # if the spot touches wheat, in pips
+  scale: 12           # each picker's best spot is worth this many "pips"
+  temperature: 1.0    # a spot 1 pip worse is picked e^-1 = 0.37x as often
+  second_new_resource: 1.0  # second settlement: bonus per resource the first lacks
+  runs: 300           # draft rollouts
+  candidates: 12      # your next pick: how many top spots to test
