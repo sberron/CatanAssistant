@@ -73,8 +73,8 @@ pairs:
   # added once when neither settlement touches a wheat hex (Sam, 2026-12-06)
   no_wheat: -3.0
 
-# Opponent / draft model (milestone 3, catan_scorer.draft). STARTING GUESSES
-# from the project plan: Sam approves any change.
+# Opponent / draft model (milestone 3, catan_scorer.draft). Even mix and the
+# typical-player lean approved by Sam 2026-12-07; Sam approves any change.
 # Expansion room now uses this model: each spot 2 roads out counts its pips
 # times its chance to still be open when the draft ends. (room_assume_taken
 # above is only the fallback when the draft model isn't run.)
