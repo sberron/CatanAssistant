@@ -121,3 +121,86 @@ def _wrap(text: str, width: int) -> list[str]:
         else:
             cur = f"{cur} {word}".strip()
     return lines + ([cur] if cur else [])
+
+
+SEAT_COLOURS = {1: (214, 69, 65), 2: (52, 110, 214), 3: (235, 140, 30), 4: (120, 70, 170)}
+
+
+def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3) -> Image.Image:
+    """Board with placed settlements (squares, by seat), your top placements
+    (dark circles: 1, 2, 3; a pair shares its number), and each rival's
+    likely next spots (small seat-coloured dots with chance), plus the report."""
+    from .draft import SNAKE, report, top_plans
+
+    base = render(board, size=size)
+    img = Image.blend(base, Image.new("RGB", base.size, (255, 255, 255)), 0.5)
+    dr = ImageDraw.Draw(img)
+    d = size / 7.2
+    cx, cy = size / 2, size / 2 + d * 0.15
+
+    def at(v):
+        x, y = GRAPH.pos[v]
+        return cx + d * x, cy + d * y
+
+    f_s, f_m = _font(int(d * 0.13)), _font(int(d * 0.2))
+    # rivals' likely next spots
+    for s in res.seats:
+        for i, (v, q) in enumerate(s.likely[:2]):
+            px, py = at(v)
+            ox = (s.seat - 2.5) * d * 0.12
+            r = d * (0.06 + 0.1 * q)
+            dr.ellipse([px + ox - r, py + d * 0.22 - r, px + ox + r, py + d * 0.22 + r], fill=SEAT_COLOURS[s.seat], outline="white")
+            dr.text((px + ox, py + d * 0.22 + r + 2), f"{q:.0%}", font=f_s, fill=SEAT_COLOURS[s.seat], anchor="ma")
+    # your top placements
+    mine = [v for k, v in enumerate(res.placed) if SNAKE[k] == res.seat]
+    left = [k for k in range(len(SNAKE)) if SNAKE[k] == res.seat and k >= len(res.placed)]
+    pair_now = len(left) == 2 and left[1] == left[0] + 1  # both picks back to back: show the pair
+    labels: dict[int, list[str]] = {}
+    for i, p in enumerate(top_plans(res, top), 1):
+        for v in [p.first, p.best_partner] if pair_now else [p.first]:
+            labels.setdefault(v, []).append(str(i))
+    for v, ls in labels.items():
+        px, py = at(v)
+        r = d * (0.17 if len(ls) == 1 else 0.22)
+        dr.ellipse([px - r - 2, py - r - 2, px + r + 2, py + r + 2], fill="white")
+        dr.ellipse([px - r, py - r, px + r, py + r], fill=(14, 61, 126))
+        dr.text((px, py), ",".join(ls), font=f_m if len(ls) == 1 else f_s, fill="white", anchor="mm")
+    # placed settlements
+    for k, v in enumerate(res.placed):
+        px, py = at(v)
+        r = d * 0.14
+        dr.rectangle([px - r, py - r, px + r, py + r], fill=SEAT_COLOURS[SNAKE[k]], outline="white", width=2)
+        dr.text((px, py), str(SNAKE[k]), font=f_m, fill="white", anchor="mm")
+    # key
+    f_key = _font(14)
+    ky = size - 64
+    dr.text((20, ky), "squares: placed (seat no.)   dark circles: your top 3" + (" pairs" if pair_now else " next picks"), font=f_key, fill=INK)
+    x = 20
+    dr.text((x, ky + 20), "rivals' likely next:", font=f_key, fill=INK)
+    x += 140
+    for s in res.seats:
+        dr.ellipse([x, ky + 22, x + 12, ky + 34], fill=SEAT_COLOURS[s.seat])
+        dr.text((x + 16, ky + 20), f"seat {s.seat}", font=f_key, fill=INK)
+        x += 75
+
+    panel_w = 700
+    text = report(res, top)
+    lines = []
+    for raw in text.split("\n"):
+        indent = len(raw) - len(raw.lstrip())
+        wrapped = _wrap(raw, 84 - indent) or [""]
+        lines += [(" " * indent if j == 0 else " " * (indent + 2)) + t for j, t in enumerate(wrapped)]
+    h = max(size, 60 + 19 * len(lines))
+    out = Image.new("RGB", (size + panel_w, h), "white")
+    out.paste(img, (0, 0))
+    dr = ImageDraw.Draw(out)
+    y = 18
+    if title:
+        dr.text((size + 20, y), title, font=_font(22), fill=INK)
+        y += 34
+    f_b = _font(15)
+    for ln in lines:
+        bold = ln and not ln.startswith(" ")
+        dr.text((size + 20 + 7 * (len(ln) - len(ln.lstrip())), y), ln.strip(), font=f_b, fill=INK if bold else MUTED)
+        y += 19
+    return out

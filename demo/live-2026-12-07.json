@@ -1,0 +1,223 @@
+{
+  "source": "2026-12-07 live game (hand-entered from Sam's screenshot)",
+  "hexes": [
+    {
+      "id": 0,
+      "q": 0,
+      "r": -2,
+      "resource": "wood",
+      "number": 4,
+      "confidence": 1.0
+    },
+    {
+      "id": 1,
+      "q": 1,
+      "r": -2,
+      "resource": "desert",
+      "number": null,
+      "confidence": 1.0
+    },
+    {
+      "id": 2,
+      "q": 2,
+      "r": -2,
+      "resource": "sheep",
+      "number": 11,
+      "confidence": 1.0
+    },
+    {
+      "id": 3,
+      "q": -1,
+      "r": -1,
+      "resource": "wheat",
+      "number": 8,
+      "confidence": 1.0
+    },
+    {
+      "id": 4,
+      "q": 0,
+      "r": -1,
+      "resource": "ore",
+      "number": 3,
+      "confidence": 1.0
+    },
+    {
+      "id": 5,
+      "q": 1,
+      "r": -1,
+      "resource": "sheep",
+      "number": 6,
+      "confidence": 1.0
+    },
+    {
+      "id": 6,
+      "q": 2,
+      "r": -1,
+      "resource": "wheat",
+      "number": 12,
+      "confidence": 1.0
+    },
+    {
+      "id": 7,
+      "q": -2,
+      "r": 0,
+      "resource": "sheep",
+      "number": 5,
+      "confidence": 1.0
+    },
+    {
+      "id": 8,
+      "q": -1,
+      "r": 0,
+      "resource": "wheat",
+      "number": 10,
+      "confidence": 1.0
+    },
+    {
+      "id": 9,
+      "q": 0,
+      "r": 0,
+      "resource": "wood",
+      "number": 11,
+      "confidence": 1.0
+    },
+    {
+      "id": 10,
+      "q": 1,
+      "r": 0,
+      "resource": "brick",
+      "number": 5,
+      "confidence": 1.0
+    },
+    {
+      "id": 11,
+      "q": 2,
+      "r": 0,
+      "resource": "ore",
+      "number": 9,
+      "confidence": 1.0
+    },
+    {
+      "id": 12,
+      "q": -2,
+      "r": 1,
+      "resource": "wood",
+      "number": 2,
+      "confidence": 1.0
+    },
+    {
+      "id": 13,
+      "q": -1,
+      "r": 1,
+      "resource": "wood",
+      "number": 9,
+      "confidence": 1.0
+    },
+    {
+      "id": 14,
+      "q": 0,
+      "r": 1,
+      "resource": "wheat",
+      "number": 4,
+      "confidence": 1.0
+    },
+    {
+      "id": 15,
+      "q": 1,
+      "r": 1,
+      "resource": "brick",
+      "number": 10,
+      "confidence": 1.0
+    },
+    {
+      "id": 16,
+      "q": -2,
+      "r": 2,
+      "resource": "sheep",
+      "number": 6,
+      "confidence": 1.0
+    },
+    {
+      "id": 17,
+      "q": -1,
+      "r": 2,
+      "resource": "brick",
+      "number": 3,
+      "confidence": 1.0
+    },
+    {
+      "id": 18,
+      "q": 0,
+      "r": 2,
+      "resource": "ore",
+      "number": 8,
+      "confidence": 1.0
+    }
+  ],
+  "ports": [
+    {
+      "id": 0,
+      "hex": 0,
+      "side": "NW",
+      "type": "ore",
+      "confidence": 1.0
+    },
+    {
+      "id": 1,
+      "hex": 1,
+      "side": "NE",
+      "type": "wood",
+      "confidence": 1.0
+    },
+    {
+      "id": 2,
+      "hex": 6,
+      "side": "NE",
+      "type": "3:1",
+      "confidence": 1.0
+    },
+    {
+      "id": 3,
+      "hex": 11,
+      "side": "E",
+      "type": "wheat",
+      "confidence": 1.0
+    },
+    {
+      "id": 4,
+      "hex": 15,
+      "side": "SE",
+      "type": "3:1",
+      "confidence": 1.0
+    },
+    {
+      "id": 5,
+      "hex": 17,
+      "side": "SE",
+      "type": "sheep",
+      "confidence": 1.0
+    },
+    {
+      "id": 6,
+      "hex": 16,
+      "side": "SW",
+      "type": "brick",
+      "confidence": 1.0
+    },
+    {
+      "id": 7,
+      "hex": 12,
+      "side": "W",
+      "type": "3:1",
+      "confidence": 1.0
+    },
+    {
+      "id": 8,
+      "hex": 3,
+      "side": "W",
+      "type": "3:1",
+      "confidence": 1.0
+    }
+  ],
+  "notes": []
+}

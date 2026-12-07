@@ -44,6 +44,8 @@ class Spot:
     port: str | None
     room_spots: list[tuple[int, int]]  # (vertex, pips) of the best spots 2 roads away
     legal: bool = True
+    room_open: list[float] = field(default_factory=list)  # chance each room spot is still open after the draft
+    room_pips: float = 0.0  # pips counted as room (expected pips when the draft model is used)
     strategy: dict[str, float] = field(default_factory=dict)
     parts: dict[str, dict[str, float]] = field(default_factory=dict)  # strategy -> part -> value
     best: str = ""
@@ -94,7 +96,16 @@ def blocked_by(taken: list[int], graph: Graph = GRAPH) -> set[int]:
     return out
 
 
-def score_board(board: Board, weights: dict | None = None, taken: list[int] = (), graph: Graph = GRAPH) -> BoardScores:
+def score_board(
+    board: Board,
+    weights: dict | None = None,
+    taken: list[int] = (),
+    graph: Graph = GRAPH,
+    open_prob: dict[int, float] | None = None,
+) -> BoardScores:
+    """Score every spot. `open_prob` (spot -> chance it is still open when the
+    opening draft ends, from catan_scorer.draft) sets expansion room; without it
+    room falls back to the greedy guess in weights.yaml (room_assume_taken)."""
     w = weights or load_weights()
     hexes = {h.id: h for h in board.hexes}
     ports = {p.id: p.type for p in board.ports}
@@ -148,28 +159,37 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
         spots.append(spot)
 
     # Expansion room: the best spots 2 roads away that are realistically still
-    # open. Assume this spot is yours and the other players each take the best
-    # spot left (by score before room) for the rest of the opening draft.
+    # open when the opening draft ends.
     pre = [s.strategy["overall"] for s in spots]
     order = sorted(range(len(spots)), key=lambda v: -pre[v])
     # settlements already on the board count toward the opening's 8
     others = max(0, w.get("room_assume_taken", 0) - len(taken))
     for spot in spots:
         v = spot.vertex
-        gone = set(blocked) | {v, *graph.neighbours[v]}
-        picks = 0
-        for u in order:
-            if picks >= others:
-                break
-            if u not in gone:
-                gone |= {u, *graph.neighbours[u]}
-                picks += 1
         near = graph.within(v, ROOM_ROADS)
-        cand = [u for u, d in near.items() if d == ROOM_ROADS and u not in gone]
-        spot.room_spots = sorted(((u, pips_at[u]) for u in cand), key=lambda t: -t[1])[:ROOM_BEST]
-        room_pips = sum(p for _, p in spot.room_spots)
+        ring = [u for u, d in near.items() if d == ROOM_ROADS and u not in blocked]
+        if open_prob is not None:
+            # draft model: count each spot's pips times its chance to stay open
+            exp = sorted(((u, pips_at[u], open_prob.get(u, 0.0)) for u in ring), key=lambda t: -t[1] * t[2])[:ROOM_BEST]
+            spot.room_spots = [(u, p) for u, p, _ in exp]
+            spot.room_open = [q for _, _, q in exp]
+            spot.room_pips = sum(p * q for _, p, q in exp)
+        else:
+            # fallback: this spot is yours and the others greedily take the best spots left
+            gone = set(blocked) | {v, *graph.neighbours[v]}
+            picks = 0
+            for u in order:
+                if picks >= others:
+                    break
+                if u not in gone:
+                    gone |= {u, *graph.neighbours[u]}
+                    picks += 1
+            cand = [u for u in ring if u not in gone]
+            spot.room_spots = sorted(((u, pips_at[u]) for u in cand), key=lambda t: -t[1])[:ROOM_BEST]
+            spot.room_open = [1.0] * len(spot.room_spots)
+            spot.room_pips = float(sum(p for _, p in spot.room_spots))
         for name, st in [("overall", w["overall"]), *w["strategies"].items()]:
-            spot.parts[name]["room"] = st["room"] * room_pips
+            spot.parts[name]["room"] = st["room"] * spot.room_pips
             spot.strategy[name] = sum(spot.parts[name].values())
         spot.score = spot.strategy.pop("overall")
 
@@ -183,7 +203,7 @@ def score_board(board: Board, weights: dict | None = None, taken: list[int] = ()
         fed_port = s.port and s.port != "3:1" and s.res_pips.get(s.port, 0) >= 4
         s.best = BALANCED if (lift[k] < w["label_min_lift"] or fed_port) else k
 
-    rooms = sorted(sum(p for _, p in s.room_spots) for s in spots if s.pips)
+    rooms = sorted(s.room_pips for s in spots if s.pips)
     cut = (rooms[len(rooms) // 4], rooms[(3 * len(rooms)) // 4])
     result = BoardScores(spots, scarcity, totals, w, cut)
     for s in spots:
@@ -208,9 +228,12 @@ def explain(spot: Spot, bs: BoardScores, strategy: str | None = None) -> str:
         bits.append("3 resources")
     if spot.repeats:
         bits.append("repeats a number")
-    room = sum(p for _, p in spot.room_spots)
+    room = spot.room_pips
     if room > bs.room_cut[1]:
-        bits.append(f"strong expansion ({'/'.join(str(p) for _, p in spot.room_spots)} pip spots likely still open 2 roads out)")
+        spots = ", ".join(
+            f"{p}-pip" + (f" {q:.0%} open" if q < 0.995 else "") for (_, p), q in zip(spot.room_spots, spot.room_open)
+        )
+        bits.append(f"strong expansion ({spots} after the draft, 2 roads out)")
     elif room < bs.room_cut[0]:
         bits.append("little room to expand once the draft is done")
     if any(r == "desert" for _, r, _ in spot.hexes):
