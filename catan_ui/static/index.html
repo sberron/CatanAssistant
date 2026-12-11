@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catan placement helper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #1d1f23; --muted: #5d636d; --line: #dde1e6; --bg: #f5f6f8; --card: #fff;
+    --accent: #0e3d7e; --warn: #b3261e; --ok: #1e7b34; --sea: #2a5c96;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; }
+  header .hint { color: var(--muted); }
+  header .status { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: minmax(420px, 640px) minmax(380px, 1fr); gap: 18px; padding: 16px 20px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .panel + .panel { margin-top: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  #boardWrap { position: relative; }
+  #board { width: 100%; height: auto; display: block; background: var(--sea); border-radius: 10px; user-select: none; }
+  #drop { border: 2px dashed #9aa4b1; border-radius: 10px; padding: 46px 20px; text-align: center; color: var(--muted); background: #fafbfc; }
+  #drop.over { border-color: var(--accent); background: #eef4fc; }
+  #drop strong { color: var(--ink); font-size: 16px; display: block; margin-bottom: 6px; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 5px 11px; cursor: pointer; color: var(--ink); }
+  button:hover, .btn:hover { border-color: #9aa4b1; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar { margin-top: 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); }
+  #shot { max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid var(--line); display: block; margin-top: 8px; cursor: zoom-in; }
+  #shot.big { max-height: none; cursor: zoom-out; }
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain li { padding: 3px 0; }
+  .seatbtn { min-width: 38px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.25); }
+  select { font: inherit; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line); }
+  .plan { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; margin-top: 8px; }
+  .plan:hover, .plan.hl { border-color: var(--accent); background: #f3f7fd; }
+  .plan .t { font-weight: 600; }
+  .plan .rank { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12.5px; margin-right: 6px; }
+  .plan .meta { color: var(--muted); margin-top: 2px; }
+  .plan .why { margin-top: 3px; }
+  .seatread { padding: 6px 0; border-top: 1px solid var(--line); }
+  .seatread:first-child { border-top: 0; }
+  #editor { position: absolute; z-index: 5; background: #fff; border: 1px solid #9aa4b1; border-radius: 9px; padding: 9px; box-shadow: 0 6px 22px rgba(0,0,0,.18); width: 270px; display: none; }
+  #editor .row { gap: 5px; margin-top: 5px; }
+  #editor button { padding: 3px 7px; }
+  #error { display: none; margin-top: 10px; padding: 8px 11px; border-radius: 8px; background: #fdecea; color: var(--warn); }
+  .spin { display: inline-block; width: 11px; height: 11px; border: 2px solid #9aa4b1; border-top-color: transparent; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -1px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  svg text { pointer-events: none; }
+  .spot { cursor: pointer; }
+  .hex, .port { cursor: pointer; }
+  .hex:hover { filter: brightness(1.08); }
+  details summary { cursor: pointer; color: var(--muted); }
+  pre { white-space: pre-wrap; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Catan placement helper</h1>
+  <span class="hint">Paste a colonist.io screenshot (Ctrl/Cmd+V) · reads pixels only, never touches the game</span>
+  <span class="status" id="status"></span>
+</header>
+<main>
+  <section>
+    <div id="boardWrap">
+      <div id="drop">
+        <strong>Paste or drop a board screenshot</strong>
+        Crop it to the board (macOS: Cmd+Shift+4, or Cmd+Ctrl+Shift+4 to copy straight to the clipboard).<br><br>
+        <label class="btn">Choose image…<input type="file" id="fileImg" accept="image/*" hidden></label>
+        &nbsp;<label class="btn">Open board JSON…<input type="file" id="fileJson" accept=".json,application/json" hidden></label>
+      </div>
+      <svg id="board" viewBox="-3.45 -3.25 6.9 6.6" style="display:none"></svg>
+      <div id="editor"></div>
+    </div>
+    <div class="toolbar row" id="toolbar" style="display:none">
+      <button id="undo" title="Z or Backspace">Undo last settlement</button>
+      <button id="clear">Clear settlements</button>
+      <label class="row small"><input type="checkbox" id="heat" checked> heatmap</label>
+      <span class="muted small" style="margin-left:auto">Click a hex or port to fix it · click a spot to place the next settlement</span>
+    </div>
+    <div class="toolbar row small muted" id="legend" style="display:none"></div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>1 · Check the read</h2>
+      <div id="checks" class="muted">No board yet.</div>
+      <img id="shot" alt="your screenshot" style="display:none" title="click to enlarge">
+    </div>
+
+    <div class="panel">
+      <h2>2 · Your seat and the draft so far</h2>
+      <div class="row">
+        <span>You are seat</span>
+        <span id="seats" class="row"></span>
+        <span class="muted small">(keys 1–4)</span>
+      </div>
+      <div class="row small" style="margin-top:8px" id="colours"></div>
+      <div style="margin-top:10px" id="placedBox"></div>
+    </div>
+
+    <div class="panel">
+      <h2>3 · Where to settle</h2>
+      <div id="results" class="muted">Pick your seat to see your top 3 placements.</div>
+      <div id="error"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Colours colonist.io uses for players (approximate). Each game deals them out,
+// so set each seat's colour to match what you see.
+const COLOURS = {
+  red: "#e0403a", blue: "#2f6fd6", orange: "#f08a24", green: "#45b84a",
+  white: "#f2f2f2", black: "#3a3a3a", purple: "#8c4fc6", pink: "#ea6fa8",
+};
+const TILE = { wood: "#2e7d32", brick: "#ce6230", sheep: "#8bc34a", wheat: "#f0be3c", ore: "#969ba0", desert: "#ded0a0" };
+const PORT = { "3:1": "#426edc", ...TILE };
+const RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+const NS = "http://www.w3.org/2000/svg";
+
+let L = null;                 // board layout from the server
+const S = load() || { board: null, seat: 0, placed: [], colours: { 1: "red", 2: "blue", 3: "orange", 4: "green" } };
+let R = null;                 // latest analysis
+let shotUrl = null, analysing = 0, hl = null;
+
+const $ = id => document.getElementById(id);
+
+function save() {
+  try { localStorage.setItem("catan-ui", JSON.stringify(S)); } catch (e) { /* full: fine */ }
+}
+function load() {
+  try { return JSON.parse(localStorage.getItem("catan-ui")); } catch (e) { return null; }
+}
+function status(t) { $("status").innerHTML = t; }
+function showError(t) { $("error").style.display = t ? "block" : "none"; $("error").textContent = t || ""; }
+
+async function post(url, body, type) {
+  const r = await fetch(url, { method: "POST", body, headers: { "Content-Type": type } });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ---------------------------------------------------------------- input
+async function readImage(blob) {
+  if (!blob || !blob.type.startsWith("image/")) return;
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = URL.createObjectURL(blob);
+  $("shot").src = shotUrl; $("shot").style.display = "block";
+  status('<span class="spin"></span> reading the board…');
+  const t0 = performance.now();
+  try {
+    const j = await post("/api/read", await blob.arrayBuffer(), blob.type);
+    S.board = j.board; S.placed = [];
+    S.board._checks = { problems: j.problems, unsure: j.unsure };
+    status(`board read in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    showError("");
+    changed();
+  } catch (e) {
+    status(""); showError(e.message);
+  }
+}
+
+document.addEventListener("paste", e => {
+  const item = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); readImage(item.getAsFile()); }
+});
+$("fileImg").onchange = e => readImage(e.target.files[0]);
+$("fileJson").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    S.board = d; S.placed = []; S.board._checks = null;
+    $("shot").style.display = "none";
+    changed();
+  } catch (err) { showError("couldn't read that JSON: " + err.message); }
+};
+for (const el of [$("drop"), $("board")]) {
+  el.addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+  el.addEventListener("dragleave", () => $("drop").classList.remove("over"));
+  el.addEventListener("drop", e => {
+    e.preventDefault(); $("drop").classList.remove("over");
+    const f = [...e.dataTransfer.files][0];
+    if (f && f.type.startsWith("image/")) readImage(f);
+    else if (f) { $("fileJson").files = e.dataTransfer.files; $("fileJson").onchange({ target: { files: [f] } }); }
+  });
+}
+$("shot").onclick = () => $("shot").classList.toggle("big");
+
+// ---------------------------------------------------------------- board model helpers (client side)
+function toFull(b) {
+  // accept the compact {"tiles","ports"} form too
+  if (!b || b.hexes) return b;
+  const hexes = b.tiles.map((t, i) => { const [r, n] = t.split(/\s+/); return { id: i, q: 0, r: 0, resource: r, number: n ? +n : null, confidence: 1 }; });
+  return { source: b.source || "json", hexes, ports: b.ports.map((t, i) => ({ id: i, hex: 0, side: "", type: t, confidence: 1 })), notes: [], _compact: true };
+}
+function forServer(b) {
+  if (b._compact) return { tiles: b.hexes.map(h => h.number ? `${h.resource} ${h.number}` : h.resource), ports: b.ports.map(p => p.type) };
+  const { _checks, ...rest } = b; return rest;
+}
+const seatOf = k => L.snake[k];
+function blocked(placed) {
+  const out = new Set(placed);
+  for (const v of placed) for (const n of L.neighbours[v]) out.add(n);
+  return out;
+}
+
+// ---------------------------------------------------------------- analysis
+let timer = null, ticket = 0;
+function changed() {
+  S.board = toFull(S.board);
+  save(); draw(); panels();
+  clearTimeout(timer);
+  timer = setTimeout(analyse, 120);
+}
+async function analyse() {
+  if (!S.board || !S.seat) { R = null; draw(); panels(); return; }
+  const my = ++ticket, t0 = performance.now();
+  analysing++; status('<span class="spin"></span> thinking…');
+  try {
+    const j = await post("/api/analyze", JSON.stringify({ board: forServer(S.board), seat: S.seat, placed: S.placed }), "application/json");
+    if (my !== ticket) return;
+    R = j; showError("");
+    status(`answered in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  } catch (e) {
+    if (my !== ticket) return;
+    R = null; showError(e.message); status("");
+  } finally { analysing--; }
+  draw(); panels();
+}
+
+// ---------------------------------------------------------------- drawing
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function ramp(t) {
+  t = Math.min(Math.max(t, 0), 1) * (RAMP.length - 1);
+  const i = Math.min(Math.floor(t), RAMP.length - 2), f = t - i;
+  const a = RAMP[i].match(/\w\w/g).map(h => parseInt(h, 16)), b = RAMP[i + 1].match(/\w\w/g).map(h => parseInt(h, 16));
+  return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * f)).join(",")})`;
+}
+const textOn = c => (c === COLOURS.white || c === COLOURS.orange || c === COLOURS.green ? "#111" : "#fff");
+
+function draw() {
+  const has = !!S.board;
+  $("drop").style.display = has ? "none" : "block";
+  $("board").style.display = has ? "block" : "none";
+  $("toolbar").style.display = has ? "flex" : "none";
+  $("legend").style.display = has ? "flex" : "none";
+  if (!has || !L) return;
+  const svg = $("board"); svg.innerHTML = "";
+  const b = S.board, rad = 1 / Math.sqrt(3);
+  const unsure = new Set((b.hexes || []).filter(h => h.confidence < 0.6).map(h => h.id));
+
+  // ports
+  for (const p of L.ports) {
+    const t = b.ports[p.id].type;
+    for (const v of p.spots) el("line", { x1: p.x, y1: p.y, x2: L.spots[v].x, y2: L.spots[v].y, stroke: "#96704a", "stroke-width": 0.05 }, svg);
+    const g = el("g", { class: "port" }, svg);
+    el("circle", { cx: p.x, cy: p.y, r: 0.27, fill: PORT[t] || "#000", stroke: b.ports[p.id].confidence < 0.6 ? "#e33" : "#fff", "stroke-width": 0.04 }, g);
+    el("text", { x: p.x, y: p.y + (t === "3:1" ? 0.06 : -0.02), "font-size": 0.15, "text-anchor": "middle", fill: "#fff", "font-weight": 600 }, g, t === "3:1" ? "3:1" : "2:1");
+    if (t !== "3:1") el("text", { x: p.x, y: p.y + 0.15, "font-size": 0.11, "text-anchor": "middle", fill: "#fff" }, g, t);
+    el("title", {}, g, `port ${p.id}: ${t} (click to fix)`);
+    g.onclick = ev => openEditor("port", p.id, ev);
+  }
+  // hexes
+  for (const hx of L.hexes) {
+    const h = b.hexes[hx.id];
+    const pts = [...Array(6)].map((_, k) => { const a = (60 * k - 90) * Math.PI / 180; return `${hx.x + rad * Math.cos(a)},${hx.y + rad * Math.sin(a)}`; }).join(" ");
+    const g = el("g", { class: "hex" }, svg);
+    el("polygon", { points: pts, fill: TILE[h.resource] || "#000", stroke: unsure.has(h.id) ? "#e33" : "#f8efd6", "stroke-width": unsure.has(h.id) ? 0.07 : 0.035 }, g);
+    if (h.number) {
+      const red = h.number === 6 || h.number === 8;
+      el("circle", { cx: hx.x, cy: hx.y, r: 0.21, fill: "#f6f0e0" }, g);
+      el("text", { x: hx.x, y: hx.y + 0.05, "font-size": 0.22, "text-anchor": "middle", "font-weight": 700, fill: red ? "#c62020" : "#222" }, g, h.number);
+      const n = L.pips[h.number];
+      for (let k = 0; k < n; k++) el("circle", { cx: hx.x + (k - (n - 1) / 2) * 0.045, cy: hx.y + 0.13, r: 0.016, fill: red ? "#c62020" : "#222" }, g);
+    }
+    el("text", { x: hx.x, y: hx.y - 0.33, "font-size": 0.1, "text-anchor": "middle", fill: "rgba(0,0,0,.55)" }, g, h.resource);
+    if (unsure.has(h.id)) el("text", { x: hx.x + 0.3, y: hx.y + 0.32, "font-size": 0.25, "font-weight": 700, fill: "#e33" }, g, "?");
+    el("title", {}, g, `hex ${h.id}: ${h.resource} ${h.number || ""} (click to fix)`);
+    g.onclick = ev => openEditor("hex", h.id, ev);
+  }
+
+  // spots
+  const heat = $("heat").checked && R && R.ok;
+  const placed = new Map(S.placed.map((v, k) => [v, k]));
+  const block = blocked(S.placed);
+  const ranks = new Map();
+  if (R && R.ok) for (const p of R.plans) {
+    for (const v of [p.spot, p.partner && p.partner.spot].filter(x => x != null)) {
+      if (!ranks.has(v)) ranks.set(v, []);
+      ranks.get(v).push(p.rank);
+    }
+  }
+  const rivals = new Map();  // spot -> [{seat, p}]
+  if (R && R.ok) for (const s of R.seats) for (const l of s.likely.slice(0, 2)) {
+    if (!rivals.has(l.spot)) rivals.set(l.spot, []);
+    rivals.get(l.spot).push({ seat: s.seat, p: l.p });
+  }
+  const sc = R && R.ok ? R.spots : null;
+  const order = L.spots.map(s => s.id).sort((a, c) => (sc ? sc[a].heat - sc[c].heat : 0));
+  for (const v of order) {
+    const s = L.spots[v];
+    const g = el("g", { class: "spot" }, svg);
+    const info = sc ? sc[v] : null;
+    let tip = info ? `${info.name}\nscore ${info.score} · ${info.pips} pips\n${info.reason}` : `spot ${v}`;
+    if (placed.has(v)) {
+      const k = placed.get(v), seat = seatOf(k), c = COLOURS[S.colours[seat]];
+      el("rect", { x: s.x - 0.13, y: s.y - 0.13, width: 0.26, height: 0.26, rx: 0.04, fill: c, stroke: "#fff", "stroke-width": 0.035 }, g);
+      el("text", { x: s.x, y: s.y + 0.055, "font-size": 0.16, "text-anchor": "middle", "font-weight": 700, fill: textOn(c) }, g, seat);
+      tip = `pick ${k + 1}: seat ${seat}${info ? "\n" + info.name : ""}${k === S.placed.length - 1 ? "\n(click to undo)" : ""}`;
+    } else if (ranks.has(v)) {
+      const r = ranks.get(v);
+      el("circle", { cx: s.x, cy: s.y, r: r.length > 1 ? 0.21 : 0.18, fill: "#fff", stroke: "#0e3d7e", "stroke-width": 0.06 }, g);
+      el("text", { x: s.x, y: s.y + 0.06, "font-size": r.length > 1 ? 0.14 : 0.18, "text-anchor": "middle", "font-weight": 800, fill: "#0e3d7e" }, g, r.join(","));
+    } else if (block.has(v) || (info && !info.open)) {
+      el("circle", { cx: s.x, cy: s.y, r: 0.035, fill: "rgba(255,255,255,.45)" }, g);
+      el("circle", { cx: s.x, cy: s.y, r: 0.1, fill: "transparent" }, g);
+    } else if (heat && info) {
+      const t = info.heat;
+      el("circle", { cx: s.x, cy: s.y, r: 0.07 + 0.06 * t, fill: ramp(t), stroke: "#fff", "stroke-width": 0.025 }, g);
+    } else {
+      el("circle", { cx: s.x, cy: s.y, r: 0.07, fill: "rgba(255,255,255,.85)", stroke: "rgba(0,0,0,.35)", "stroke-width": 0.015 }, g);
+    }
+    // rivals' likely next spots: small dots in a row under the spot (percentages in the tooltip and the side panel)
+    const rv = rivals.get(v);
+    if (rv && !placed.has(v)) {
+      rv.sort((a, c) => a.seat - c.seat).forEach((x, i) => {
+        const cx = s.x + (i - (rv.length - 1) / 2) * 0.13, cy = s.y + 0.25;
+        el("circle", { cx, cy, r: 0.035 + 0.05 * Math.sqrt(x.p), fill: COLOURS[S.colours[x.seat]], stroke: "#fff", "stroke-width": 0.02 }, g);
+      });
+      tip += "\n" + rv.map(x => `seat ${x.seat} takes it ${Math.round(x.p * 100)}% of drafts`).join("\n");
+    }
+    if (hl && hl.includes(v)) el("circle", { cx: s.x, cy: s.y, r: 0.27, fill: "none", stroke: "#ffd54a", "stroke-width": 0.05 }, g);
+    el("title", {}, g, tip);
+    g.onclick = () => clickSpot(v);
+  }
+
+  // legend
+  const leg = [`<span><span class="swatch" style="background:#fff;border:2px solid #0e3d7e;border-radius:50%"></span> your top 3${R && R.mode === "pair" ? " (a pair shares its number)" : ""}</span>`];
+  if (heat) leg.push(`<span><span class="swatch" style="background:linear-gradient(90deg,${RAMP[0]},${RAMP[6]})"></span> weaker → stronger spot</span>`);
+  leg.push(`<span>■ placed (seat no.)</span>`);
+  if (R && R.ok && R.seats.some(s => s.likely.length)) leg.push(`<span>small dots: rivals' likely next spots (hover for %)</span>`);
+  $("legend").innerHTML = leg.join(" &nbsp;·&nbsp; ");
+}
+
+function clickSpot(v) {
+  closeEditor();
+  const k = S.placed.indexOf(v);
+  if (k >= 0) {
+    if (k === S.placed.length - 1) { S.placed.pop(); changed(); }
+    else showError("Only the last settlement can be removed (or use Undo).");
+    return;
+  }
+  if (S.placed.length >= 8) return showError("All 8 opening settlements are down.");
+  if (blocked(S.placed).has(v)) return showError("That spot is on or next to a settlement (distance rule).");
+  showError("");
+  S.placed.push(v); changed();
+}
+
+// ---------------------------------------------------------------- fixing misreads
+function openEditor(kind, id, ev) {
+  ev.stopPropagation();
+  const ed = $("editor"), b = S.board;
+  const wrap = $("boardWrap").getBoundingClientRect();
+  let html;
+  if (kind === "hex") {
+    const h = b.hexes[id];
+    html = `<div class="small muted">hex ${id}: ${h.resource} ${h.number || ""}</div><div class="row">` +
+      L.tile_types.map(t => `<button data-r="${t}" class="${h.resource === t ? "on" : ""}">${t}</button>`).join("") + `</div><div class="row">` +
+      [2, 3, 4, 5, 6, 8, 9, 10, 11, 12].map(n => `<button data-n="${n}" class="${h.number === n ? "on" : ""}">${n}</button>`).join("") + `</div>`;
+  } else {
+    const p = b.ports[id];
+    html = `<div class="small muted">port ${id}: ${p.type}</div><div class="row">` +
+      L.port_types.map(t => `<button data-p="${t}" class="${p.type === t ? "on" : ""}">${t}</button>`).join("") + `</div>`;
+  }
+  ed.innerHTML = html + `<div class="row" style="justify-content:flex-end"><button data-x>done</button></div>`;
+  ed.style.display = "block";
+  ed.style.left = Math.min(ev.clientX - wrap.left + 10, wrap.width - 280) + "px";
+  ed.style.top = (ev.clientY - wrap.top + 10) + "px";
+  ed.onclick = e => {
+    const t = e.target; e.stopPropagation();
+    if (t.dataset.x !== undefined) return closeEditor();
+    if (kind === "hex") {
+      const h = b.hexes[id];
+      if (t.dataset.r) { h.resource = t.dataset.r; if (h.resource === "desert") h.number = null; }
+      if (t.dataset.n) { h.number = +t.dataset.n; if (h.resource === "desert") h.resource = "wheat"; }
+      h.confidence = 1;
+    } else if (t.dataset.p) { b.ports[id].type = t.dataset.p; b.ports[id].confidence = 1; }
+    else return;
+    b._checks = null;
+    changed();
+    openEditor(kind, id, ev);
+  };
+}
+function closeEditor() { $("editor").style.display = "none"; }
+document.addEventListener("click", e => { if (!$("editor").contains(e.target)) closeEditor(); });
+
+// ---------------------------------------------------------------- side panels
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function spotName(v) { return R && R.ok ? R.spots[v].name : `spot ${v}`; }
+
+function panels() {
+  // 1. checks
+  if (S.board) {
+    const c = (R && R.problems) ? R : S.board._checks;
+    let h = "";
+    if (!c) h = `<span class="muted">checking…</span>`;
+    else {
+      if (!c.problems.length && !c.unsure.length) h = `<span class="ok">✓ Looks legal: tile, number and port counts match the base game.</span> Compare it with your screenshot below; click any hex or port to fix it.`;
+      if (c.problems.length) h += `<div class="warn">Doesn't add up yet:</div><ul class="small">${c.problems.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
+      if (c.unsure.length) h += `<div class="warn">Unsure (red outline on the board), please check:</div><ul class="small">${c.unsure.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
+    }
+    h += `<div class="row small" style="margin-top:6px"><label class="btn">New screenshot…<input type="file" accept="image/*" hidden onchange="readImage(this.files[0])"></label><span class="muted">or just paste another</span></div>`;
+    $("checks").innerHTML = h;
+  }
+  // 2. seat + colours + placed
+  $("seats").innerHTML = [1, 2, 3, 4].map(s => `<button class="seatbtn ${S.seat === s ? "on" : ""}" onclick="setSeat(${s})">${s}</button>`).join("");
+  $("colours").innerHTML = `<span class="muted">Colours in this game:</span>` + [1, 2, 3, 4].map(s =>
+    `<label>seat ${s} <select onchange="setColour(${s}, this.value)">${Object.keys(COLOURS).map(c => `<option ${S.colours[s] === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>`).join("");
+  let p = "";
+  if (S.placed.length) {
+    p += `<div class="muted small">Placed, in draft order:</div><ul class="plain">` + S.placed.map((v, k) => {
+      const seat = seatOf(k);
+      return `<li><span class="swatch" style="background:${COLOURS[S.colours[seat]]}"></span> pick ${k + 1} · seat ${seat}${seat === S.seat ? " (you)" : ""} · ${esc(spotName(v))}</li>`;
+    }).join("") + `</ul>`;
+  }
+  if (S.board && S.placed.length < 8) {
+    const seat = seatOf(S.placed.length);
+    p += `<div style="margin-top:4px">Next: pick ${S.placed.length + 1}, <span class="swatch" style="background:${COLOURS[S.colours[seat]]}"></span> seat ${seat}${seat === S.seat ? " <b>(you)</b>" : ""}. Click the spot ${seat === S.seat ? "you take" : "they took"} on the board.</div>`;
+  }
+  $("placedBox").innerHTML = p || `<span class="muted">Load a board first.</span>`;
+
+  // 3. results
+  const out = $("results");
+  if (!S.board) { out.innerHTML = `<span class="muted">Paste a screenshot to start.</span>`; return; }
+  if (!S.seat) { out.innerHTML = `<span class="muted">Pick your seat to see your top 3 placements.</span>`; return; }
+  if (!R) { out.innerHTML = analysing ? `<span class="spin"></span> thinking…` : ""; return; }
+  if (!R.ok) { out.innerHTML = `<span class="warn">Fix the board first (see step 1).</span>`; return; }
+  let h = `<div><b>${esc(R.headline)}</b></div>`;
+  for (const pl of R.plans) {
+    const spots = [pl.spot, pl.partner && pl.partner.spot].filter(x => x != null);
+    let title = esc(pl.name);
+    if (pl.partner) title += `<br><span style="margin-left:28px">+ ${esc(pl.partner.name)}</span>`;
+    let extra = "";
+    if (pl.with) extra = `<div class="meta">with your ${esc(pl.with.name)}</div>`;
+    if (pl.then) extra = `<div class="meta">then, best still open: ${pl.then.map(t => `${esc(t.name)} (${Math.round(t.share * 100)}%)`).join(", or ")} of drafts</div>`;
+    h += `<div class="plan" data-spots="${spots.join(",")}" onmouseenter="hilite(this)" onmouseleave="hilite(null)">
+      <div class="t"><span class="rank">${pl.rank}</span>${title}</div>${extra}
+      <div class="meta">Pips ${esc(pl.pips)} · ${esc(pl.resources)} · <b>${esc(pl.strategy)}</b></div>
+      <div class="why">${esc(pl.reason)}</div></div>`;
+  }
+  if (R.mode === "done") h += `<div class="muted">Both your settlements are down. Good luck!</div>`;
+  h += `<h2 style="margin-top:16px">The other three seats</h2>`;
+  h += R.seats.map(s => {
+    const c = COLOURS[S.colours[s.seat]];
+    const placed = s.placed.length ? ` · placed ${s.placed.map(x => esc(x.name)).join("; ")}` : "";
+    const style = s.style.length ? `plays like ${s.style.map(x => `${esc(x.label)} ${Math.round(x.p * 100)}%`).join(" or ")}` : "no read yet";
+    const likely = s.likely.length ? `<div class="small muted">likely next: ${s.likely.map(x => `${esc(x.name)} (${Math.round(x.p * 100)}%)`).join("; ")}</div>` : "";
+    return `<div class="seatread"><span class="swatch" style="background:${c}"></span> <b>Seat ${s.seat}</b>${placed}<div class="small">${style}; likely heavy in ${s.heavy.join(" and ")}</div>${likely}</div>`;
+  }).join("");
+  h += `<div class="small" style="margin-top:8px">Rivals' likely production (pips): ${R.rival_pips.map(x => `${x.resource} ${Math.round(x.pips)}`).join(", ")}.${R.gap ? ` <b>They will be short of ${R.gap}</b>: it should trade well.` : ""}</div>`;
+  h += `<details style="margin-top:8px"><summary>Plain-text answer</summary><pre>${esc(R.report)}</pre></details>`;
+  out.innerHTML = h;
+}
+
+function hilite(div) {
+  hl = div ? div.dataset.spots.split(",").map(Number) : null;
+  draw();
+}
+function setSeat(s) { S.seat = s; changed(); }
+function setColour(s, c) { S.colours[s] = c; save(); draw(); panels(); }
+
+$("undo").onclick = () => { if (S.placed.length) { S.placed.pop(); changed(); } };
+$("clear").onclick = () => { S.placed = []; changed(); };
+$("heat").onchange = () => draw();
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
+  if ("1234".includes(e.key) && e.key) setSeat(+e.key);
+  else if ((e.key === "z" || e.key === "Backspace") && S.placed.length) { e.preventDefault(); S.placed.pop(); changed(); }
+  else if (e.key === "Escape") closeEditor();
+});
+
+fetch("/api/layout").then(r => r.json()).then(j => { L = j; if (S.board) changed(); else { draw(); panels(); } });
+</script>
+</body>
+</html>
