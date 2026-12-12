@@ -166,3 +166,40 @@ How it works (`catan_scorer/draft.py`; knobs under `draft:` in `weights.yaml`):
    ranks the candidates.
 
 Runs in about a second.
+
+## Milestone 5: local web UI
+
+The whole loop in one page: paste a screenshot, check the read, mark the
+settlements already down, get your top 3 placements and the read on the other
+three seats.
+
+```bash
+pip install -e ".[dev]"
+python -m catan_ui --open      # http://127.0.0.1:8765
+```
+
+![The UI on the 2026-12-07 live game](demo/ui-live-2026-12-07.png)
+
+1. **Paste** a board screenshot (Ctrl/Cmd+V; on macOS Cmd+Ctrl+Shift+4 copies a
+   crop straight to the clipboard), drop it on the page, or choose a file. A
+   board JSON (full or compact) works too.
+2. **Check the read.** The page says whether tile, number and port counts add
+   up and outlines unsure hexes in red. Click a hex or port to fix it.
+3. **Pick your seat** (buttons or keys 1-4) and click the spots already settled,
+   in draft order. The page names whose pick is next. Z or Backspace undoes.
+   Set each seat's colour to match the game (colonist.io deals colours out per
+   game), so the board reads like the one you're looking at.
+4. **Read the answer**, which updates on every change (about a second): top 3
+   placements with pips, resources, strategy and a one-line reason; each other
+   seat's style, likely next spots with chances, and what they'll be heavy in;
+   and the resource they'll be short of. Hover a placement to light it up on the
+   board; hover any spot for its score and reason.
+
+The page and its small API (`catan_ui/api.py`) only wrap the reader, scorer and
+draft model above; nothing new is scored here. The server listens on
+127.0.0.1 only and never talks to colonist.io. State is kept in the browser, so
+a refresh doesn't lose the board.
+
+The draft picture from the CLI also takes the game's colours now
+(`--colours green,blue,orange,red`, seats 1 to 4), and its rival chance labels
+no longer overlap.

@@ -29,6 +29,7 @@ def main(argv=None) -> int:
     ap.add_argument("--placed", nargs="*", default=[], help="settlements already down, in draft order")
     ap.add_argument("--runs", type=int, help="draft rollouts (default in weights.yaml)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--colours", help="seat colours in this game, seats 1-4, e.g. green,blue,orange,red")
     a = ap.parse_args(argv)
 
     board = Board.load(a.board)
@@ -71,7 +72,12 @@ def _draft(a, board) -> int:
     if a.png:
         from .heatmap import draft_picture
 
-        draft_picture(res, board, title=a.title or a.board, top=top).save(a.png)
+        try:
+            pic = draft_picture(res, board, title=a.title or a.board, top=top, colours=a.colours.split(",") if a.colours else None)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        pic.save(a.png)
         print(f"\nwrote {a.png}")
     return 0
 

@@ -1,7 +1,7 @@
 [project]
 name = "catan-assistant"
 version = "0.1.0"
-description = "Catan placement helper for colonist.io: reads board screenshots (M1) and scores settlement spots (M2)"
+description = "Catan placement helper for colonist.io: reads board screenshots (M1) and scores settlement spots (M2), models the draft (M3), local web UI (M5)"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "pillow>=10.1", "pyyaml>=6"]
 
@@ -9,9 +9,10 @@ dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "pillow>=10.1", "p
 dev = ["pytest>=7"]
 
 [tool.setuptools]
-packages = ["catan_reader", "catan_scorer"]
+packages = ["catan_reader", "catan_scorer", "catan_ui"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 [tool.setuptools.package-data]
 catan_scorer = ["weights.yaml"]
+catan_ui = ["static/*.html"]

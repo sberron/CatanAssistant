@@ -123,14 +123,15 @@ def _wrap(text: str, width: int) -> list[str]:
     return lines + ([cur] if cur else [])
 
 
-SEAT_COLOURS = {1: (214, 69, 65), 2: (52, 110, 214), 3: (235, 140, 30), 4: (120, 70, 170)}
-
-
-def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3) -> Image.Image:
+def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3, colours=None) -> Image.Image:
     """Board with placed settlements (squares, by seat), your top placements
     (dark circles: 1, 2, 3; a pair shares its number), and each rival's
-    likely next spots (small seat-coloured dots with chance), plus the report."""
+    likely next spots (small seat-coloured dots with chance), plus the report.
+    `colours`: 4 colonist.io colour names in seat order (see colours.py)."""
+    from .colours import seat_colours, text_on
     from .draft import SNAKE, report, top_plans
+
+    SEAT_COLOURS = seat_colours(colours)
 
     base = render(board, size=size)
     img = Image.blend(base, Image.new("RGB", base.size, (255, 255, 255)), 0.5)
@@ -143,14 +144,20 @@ def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3) ->
         return cx + d * x, cy + d * y
 
     f_s, f_m = _font(int(d * 0.13)), _font(int(d * 0.2))
-    # rivals' likely next spots
+    # rivals' likely next spots: one small list per spot, below it, one line
+    # per seat (dot + chance), so labels for the same spot never overlap
+    rivals: dict[int, list[tuple[int, float]]] = {}
     for s in res.seats:
-        for i, (v, q) in enumerate(s.likely[:2]):
-            px, py = at(v)
-            ox = (s.seat - 2.5) * d * 0.12
-            r = d * (0.06 + 0.1 * q)
-            dr.ellipse([px + ox - r, py + d * 0.22 - r, px + ox + r, py + d * 0.22 + r], fill=SEAT_COLOURS[s.seat], outline="white")
-            dr.text((px + ox, py + d * 0.22 + r + 2), f"{q:.0%}", font=f_s, fill=SEAT_COLOURS[s.seat], anchor="ma")
+        for v, q in s.likely[:2]:
+            rivals.setdefault(v, []).append((s.seat, q))
+    f_p = _font(int(d * 0.12))
+    for v, items in rivals.items():
+        px, py = at(v)
+        for i, (seat, q) in enumerate(sorted(items)):
+            y = py + d * (0.27 + 0.15 * i)
+            r = d * 0.05
+            dr.ellipse([px - d * 0.1 - r, y - r, px - d * 0.1 + r, y + r], fill=SEAT_COLOURS[seat], outline="white")
+            dr.text((px - d * 0.03, y), f"{q:.0%}", font=f_p, fill="white", anchor="lm", stroke_width=2, stroke_fill=(30, 30, 30))
     # your top placements
     mine = [v for k, v in enumerate(res.placed) if SNAKE[k] == res.seat]
     left = [k for k in range(len(SNAKE)) if SNAKE[k] == res.seat and k >= len(res.placed)]
@@ -169,8 +176,9 @@ def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3) ->
     for k, v in enumerate(res.placed):
         px, py = at(v)
         r = d * 0.14
-        dr.rectangle([px - r, py - r, px + r, py + r], fill=SEAT_COLOURS[SNAKE[k]], outline="white", width=2)
-        dr.text((px, py), str(SNAKE[k]), font=f_m, fill="white", anchor="mm")
+        c = SEAT_COLOURS[SNAKE[k]]
+        dr.rectangle([px - r, py - r, px + r, py + r], fill=c, outline="white", width=2)
+        dr.text((px, py), str(SNAKE[k]), font=f_m, fill=text_on(c), anchor="mm")
     # key
     f_key = _font(14)
     ky = size - 64
@@ -179,7 +187,7 @@ def draft_picture(res, board, size: int = 760, title: str = "", top: int = 3) ->
     dr.text((x, ky + 20), "rivals' likely next:", font=f_key, fill=INK)
     x += 140
     for s in res.seats:
-        dr.ellipse([x, ky + 22, x + 12, ky + 34], fill=SEAT_COLOURS[s.seat])
+        dr.ellipse([x, ky + 22, x + 12, ky + 34], fill=SEAT_COLOURS[s.seat], outline=(90, 90, 90))
         dr.text((x + 16, ky + 20), f"seat {s.seat}", font=f_key, fill=INK)
         x += 75
 
